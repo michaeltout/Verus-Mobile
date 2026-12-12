@@ -439,7 +439,7 @@ export const submitAuthorizationUpdate = async (
 
         return Object.assign(
           new Error(
-            `Not enough ${ticker} to pay the network fee for this update. ${held} Send ${ticker} to ${[
+            `Not enough ${ticker} to pay the network fee for this update. ${held} Funds held by your other identities and addresses cannot pay this fee. Send ${ticker} to ${[
               ...addresses,
             ].join(' or ')}, wait for it to confirm, then review the fee again.`,
           ),

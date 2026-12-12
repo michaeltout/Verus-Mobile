@@ -57,6 +57,9 @@ import {
 } from '../../../utils/appAuthorization/reviewSelections';
 import {assertStorageIdentityEmpty, loadAuthorizationIdentitySelection} from '../../../utils/appAuthorization/plan';
 
+// Displayed copies of errors, with identities named.
+const namedErrors = new WeakMap();
+
 const ROLE_NAMES = {
   [AppAuthorizationOfferRole.STORAGE]: 'Shared storage',
   [AppAuthorizationOfferRole.AUTHORITY]: 'Independent authority',
@@ -700,6 +703,38 @@ export default function AppAuthorizationRequestInfo({route, navigation}) {
         : identityID)
     );
   };
+  // Errors name identities by address. Show the names this screen knows them by.
+  const nameIdentities = text => {
+    if (typeof text !== 'string') return text;
+    const known = [
+      ...identities,
+      ...offers.map(offer => ({...offer, systemID: offer.systemID || review.systemId})),
+      ...[...giftIdentities.keys()].map(key => {
+        const [systemID, identityID] = key.split(':');
+        return {identityID, systemID};
+      }),
+    ];
+    return known.reduce((named, {identityID, systemID}) => {
+      const name = identityID && identityName(identityID, systemID);
+      if (!name || name === identityID) return named;
+      // Match the whole address, never part of a longer word or address.
+      const address = new RegExp(
+        `(^|[^A-Za-z0-9])${identityID.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9])`,
+        'g',
+      );
+      return named.replace(address, (match, before) => before + name);
+    }, text);
+  };
+  // The page reacts to a new error object, so keep one per error and wording.
+  const shownError = (() => {
+    if (!error) return error;
+    const message = nameIdentities(error.message);
+    const cached = namedErrors.get(error);
+    if (cached?.message === message) return cached;
+    const next = {...error, message};
+    namedErrors.set(error, next);
+    return next;
+  })();
   const chosenName =
     selectedIdentity &&
     identityName(selectedIdentity.identityID, selectedIdentity.systemID);
@@ -1094,7 +1129,7 @@ export default function AppAuthorizationRequestInfo({route, navigation}) {
   return (
     <>
       <AuthorizationPage
-        error={error}
+        error={shownError}
         refreshing={loading}
         onRefresh={refreshProgress}
         refreshLabel="Refresh authorization"
@@ -1215,7 +1250,7 @@ export default function AppAuthorizationRequestInfo({route, navigation}) {
                 {!!approvalProblem && (
                   <Text selectable style={registrationStyles.muted}>
                     An earlier approval of this instance could not be checked,
-                    so it needs a new one: {approvalProblem}
+                    so it needs a new one: {nameIdentities(approvalProblem)}
                   </Text>
                 )}
               </View>
@@ -1683,7 +1718,7 @@ export default function AppAuthorizationRequestInfo({route, navigation}) {
                     !storageLookupPending &&
                     !storageLookupFailed && (
                       <Text style={registrationStyles.muted}>
-                        {balanceCheck?.error || (balancePending
+                        {nameIdentities(balanceCheck?.error) || (balancePending
                           ? 'Checking the storage identity balance…'
                           : 'Choose an identity for each storage role to continue.')}
                       </Text>

@@ -648,6 +648,21 @@ it('reveals registration-style errors at the top after every failed attempt', as
   }
 });
 
+it('names identities in an error as the wallet knows them, leaving other addresses alone', async () => {
+  await mount();
+  mockApprove.mockRejectedValue(
+    new Error('Not enough VRSC. Send VRSC to user or RUserKeyAddress. A record on superuser is unaffected.'),
+  );
+
+  await act(async () => button('Review fees').props.onPress());
+  expect(mockScrollTo).toHaveBeenCalledTimes(1);
+  expect(
+    view.root.findByProps({accessibilityRole: 'alert'}).findByType('Text').props.children,
+  ).toBe(
+    'Not enough VRSC. Send VRSC to My identity or RUserKeyAddress. A record on superuser is unaffected.',
+  );
+});
+
 it('allows retrying an initial load failure without leaving the request', async () => {
   mockLoadReview.mockRejectedValueOnce(
     new Error('The network is unavailable.'),

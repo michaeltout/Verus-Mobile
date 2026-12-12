@@ -818,6 +818,9 @@ describe('a fee the wallet cannot pay', () => {
     expect(failure.message).toContain('Not enough VRSC to pay the network fee');
     expect(failure.message).toContain('needs about 0.0001 VRSC at one address');
     expect(failure.message).toContain(`holds is 0.000035 VRSC (${userKey.getAddress()})`);
+    expect(failure.message).toContain(
+      'Funds held by your other identities and addresses cannot pay this fee.',
+    );
     expect(failure.message).toContain(`Send VRSC to ${user.identityID} or `);
     expect(failure.message).not.toContain('raw transaction');
     expect(mockConfirmFees).not.toHaveBeenCalled();
